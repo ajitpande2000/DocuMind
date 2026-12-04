@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment variables (secrets: API keys, DB URIs)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
+# Downloaded embedding model cache (~25 MB, re-downloaded on first run)
+.cache/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Uploads (if you later save files to disk)
+uploads/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
