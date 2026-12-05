@@ -5,6 +5,7 @@ DocuMind is a simple **RAG** (Retrieval-Augmented Generation) app. You upload do
 - [Architecture](#architecture)
 - [Flow 1: Uploading a document](#flow-1-uploading-a-document)
 - [Flow 2: Asking a question](#flow-2-asking-a-question)
+- [Why it gives good answers, and when it doesn't](#why-it-gives-good-answers-and-when-it-doesnt)
 - [Data model](#data-model)
 - [Streaming protocol](#streaming-protocol)
 - [Configuration](#configuration)
@@ -220,6 +221,25 @@ User:   Context:
 
         Question: How many leave days do I get?
 ```
+
+---
+
+## Why it gives good answers, and when it doesn't
+
+Search works by **meaning, not keywords**: "leave days" also matches "holidays" or "time off". The LLM is told to answer only from the retrieved chunks, with `temperature: 0.2` so it stays factual.
+
+| Situation | Result | What to do |
+|---|---|---|
+| The answer is in your documents | ✅ The right chunk scores high, so you get an accurate answer with a citation | Nothing |
+| The answer is **not** in your documents | ✅ *"I couldn't find that in the uploaded documents"* instead of a made-up answer | Nothing; this is intended |
+| The answer is spread across many places | ⚠️ Only `TOP_K` (4) chunks are sent, so parts may be missed | Raise `TOP_K` in `.env` |
+| A broad question ("summarize everything") | ⚠️ It summarizes only the 4 best chunks, not the whole document | Ask about specific topics, or raise `TOP_K` |
+| A follow-up that names the topic ("what about sick leave?") | ✅ Works | Nothing |
+| A follow-up that relies on earlier messages ("and how many of those carry over?") | ⚠️ Each question is handled on its own, so "those" has no meaning | Ask full, self-contained questions |
+| A question in another language, or documents not in English | ⚠️ Weak matches, because MiniLM is English-focused | Use a multilingual embedding model |
+| A scanned PDF (images, no text layer) | ❌ No text is extracted, so there's nothing to search | Run OCR first, or upload a text-based PDF |
+
+**Tip:** to see why an answer came out a certain way, click the **source chips** under it. They show exactly which text the LLM was given and each chunk's match score.
 
 ---
 
