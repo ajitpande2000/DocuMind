@@ -42,6 +42,8 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
       await deleteDocument(doc._id);
       setSelected((s) => s.filter((x) => x !== doc._id));
       onChange();
+    } catch (e) {
+      alert(`Could not delete "${doc.name}": ${e.message}`);
     } finally {
       setDeleting(null);
     }
@@ -57,9 +59,16 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
         <div
           role="button"
           onClick={() => inputRef.current?.click()}
-          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
           onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            handleFiles(e.dataTransfer.files);
+          }}
           className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all
             ${dragOver ? "border-indigo-500 bg-indigo-50 scale-[1.01]" : "border-slate-300 bg-white hover:border-indigo-400 hover:bg-indigo-50/40"}`}
         >
@@ -71,13 +80,22 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
           </p>
           <p className="text-xs text-slate-500 mt-0.5">Drag & drop or click · PDF, TXT, MD, CSV, JSON</p>
         </div>
-        <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => handleFiles(e.target.files)} />
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPT}
+          multiple
+          hidden
+          onChange={(e) => handleFiles(e.target.files)}
+        />
       </div>
 
       {/* Live upload progress */}
       {uploads.length > 0 && (
         <div className="px-4 pb-3 space-y-2">
-          {uploads.map((u) => <UploadProgress key={u.id} item={u} onDismiss={() => remove(u.id)} />)}
+          {uploads.map((u) => (
+            <UploadProgress key={u.id} item={u} onDismiss={() => remove(u.id)} />
+          ))}
         </div>
       )}
 
@@ -105,16 +123,23 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
             >
               <FileBadge name={d.name} />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-slate-800 truncate" title={d.name}>{d.name}</p>
+                <p className="text-sm font-medium text-slate-800 truncate" title={d.name}>
+                  {d.name}
+                </p>
                 <p className="text-xs text-slate-500">
                   {d.chunkCount} chunks · {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString()}
                 </p>
               </div>
-              <span className={`w-4 h-4 rounded border grid place-items-center ${isSel ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white"}`}>
+              <span
+                className={`w-4 h-4 rounded border grid place-items-center ${isSel ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white"}`}
+              >
                 {isSel && <Icon.check className="w-3 h-3" />}
               </span>
               <button
-                onClick={(e) => { e.stopPropagation(); handleDelete(d); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(d);
+                }}
                 className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                 title="Delete"
               >
@@ -124,14 +149,23 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
           );
         })}
         {!documents.length && !uploads.length && (
-          <li className="text-center text-sm text-slate-400 py-8">No documents yet.<br />Upload one to build your knowledge base.</li>
+          <li className="text-center text-sm text-slate-400 py-8">
+            No documents yet.
+            <br />
+            Upload one to build your knowledge base.
+          </li>
         )}
       </ul>
 
       <div className="px-4 py-3 border-t border-slate-200 text-xs text-slate-500 bg-white">
-        {selected.length
-          ? <>Answering from <b className="text-indigo-600">{selected.length} selected</b> document{selected.length > 1 ? "s" : ""}</>
-          : "Answering from all documents · click a document to narrow the search"}
+        {selected.length ? (
+          <>
+            Answering from <b className="text-indigo-600">{selected.length} selected</b> document
+            {selected.length > 1 ? "s" : ""}
+          </>
+        ) : (
+          "Answering from all documents · click a document to narrow the search"
+        )}
       </div>
     </aside>
   );

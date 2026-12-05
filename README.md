@@ -58,6 +58,32 @@ The first start downloads the embedding model (~25 MB) into `backend/.cache`.
 - `backend/src/services/llm.js`: prompt and LLM call
 - `backend/src/routes/`: REST endpoints
 
+## Development
+
+Both apps have the same scripts:
+
+```bash
+npm run lint           # oxlint: catches bugs and unused code
+npm run format         # Prettier: formats the code
+npm run format:check   # Prettier: check only (useful in CI)
+```
+
+Code style is shared through `.prettierrc.json` and `.editorconfig` at the project root.
+
+### Backend structure
+
+```
+backend/src/
+├── server.js              # app setup, middleware, startup and shutdown
+├── db.js                  # MongoDB connection
+├── config/index.js        # every .env setting, parsed and validated in one place
+├── middleware/            # error handler, rate limiting, input validation
+├── models/                # Mongoose schemas: Document, Chunk
+├── routes/                # /api/documents, /api/chat
+├── services/              # parser, chunker, embeddings, retriever, llm
+└── utils/                 # HttpError, NDJSON streaming helper
+```
+
 ## Scaling up
 
 Similarity is computed in Node over all chunks, which is fine for hundreds of documents. For larger sets,

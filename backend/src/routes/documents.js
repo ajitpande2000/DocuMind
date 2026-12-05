@@ -1,39 +1,45 @@
 import { Router } from "express";
 import multer from "multer";
+import { config } from "../config/index.js";
 import Document from "../models/Document.js";
 import Chunk from "../models/Chunk.js";
-import { extractText } from "../services/parser.js";
+import { heavyLimiter } from "../middleware/rateLimit.js";
+import { validateObjectIdParam } from "../middleware/validate.js";
+import { SUPPORTED_EXTENSIONS, extractText, isSupportedFile } from "../services/parser.js";
 import { chunkText } from "../services/chunker.js";
 import { embed } from "../services/embeddings.js";
+import { HttpError } from "../utils/httpError.js";
+import { startNdjson } from "../utils/ndjson.js";
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 1 } });
 
-// List documents
+// GET /api/documents: list uploaded documents, newest first
 router.get("/", async (_req, res) => {
   const docs = await Document.find().sort({ createdAt: -1 }).lean();
   res.json(docs);
 });
 
-// Upload -> extract text -> chunk -> embed -> store
+// POST /api/documents: upload -> extract text -> chunk -> embed -> store.
 // Streams NDJSON progress events so the UI can show each stage:
 //   {type:"stage", stage:"extracting"|"chunking"|"embedding"|"saving", done?, total?}
 //   {type:"done", document} | {type:"error", message}
-router.post("/", upload.single("file"), async (req, res) => {
-  if (!req.file) return res.status(400).json({ message: "No file uploaded (field name: file)" });
+router.post("/", heavyLimiter, upload.single("file"), async (req, res) => {
+  if (!req.file) throw new HttpError(400, "No file uploaded (field name: file)");
+  if (!isSupportedFile(req.file.originalname)) {
+    throw new HttpError(400, `Unsupported file type. Use: ${SUPPORTED_EXTENSIONS.join(", ")}`);
+  }
 
-  res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-  res.setHeader("Cache-Control", "no-cache");
-  res.flushHeaders();
-  const send = (obj) => res.write(JSON.stringify(obj) + "\n");
+  const send = startNdjson(res);
+  let doc;
 
   try {
     send({ type: "stage", stage: "extracting" });
     const text = await extractText(req.file);
-    if (!text.trim()) throw Object.assign(new Error("No text could be extracted from this file"), { status: 400 });
+    if (!text.trim()) throw new HttpError(400, "No text could be extracted from this file");
 
     send({ type: "stage", stage: "chunking" });
-    const pieces = chunkText(text, Number(process.env.CHUNK_SIZE) || 1000, Number(process.env.CHUNK_OVERLAP) || 200);
+    const pieces = chunkText(text, config.chunkSize, config.chunkOverlap);
 
     send({ type: "stage", stage: "embedding", done: 0, total: pieces.length });
     const vectors = await embed(pieces, {
@@ -42,34 +48,38 @@ router.post("/", upload.single("file"), async (req, res) => {
     });
 
     send({ type: "stage", stage: "saving" });
-    const doc = await Document.create({
+    doc = await Document.create({
       name: req.file.originalname,
       mimeType: req.file.mimetype,
       size: req.file.size,
       chunkCount: pieces.length,
     });
     await Chunk.insertMany(
-      pieces.map((t, i) => ({
+      pieces.map((content, index) => ({
         documentId: doc._id,
         documentName: doc.name,
-        index: i,
-        text: t,
-        embedding: vectors[i],
-      }))
+        index,
+        text: content,
+        embedding: vectors[index],
+      })),
     );
 
     send({ type: "done", document: doc });
   } catch (err) {
-    console.error(err);
-    send({ type: "error", message: err.message || "Upload failed" });
+    // Roll back a half-saved document so no orphan records remain
+    if (doc) await Promise.allSettled([Chunk.deleteMany({ documentId: doc._id }), doc.deleteOne()]);
+    if (!(err instanceof HttpError)) console.error(err);
+    const message = err instanceof HttpError || !config.isProduction ? err.message : "Upload failed";
+    send({ type: "error", message });
   }
   res.end();
 });
 
-// Delete a document and its chunks
-router.delete("/:id", async (req, res) => {
-  await Chunk.deleteMany({ documentId: req.params.id });
-  await Document.findByIdAndDelete(req.params.id);
+// DELETE /api/documents/:id: delete a document and all of its chunks
+router.delete("/:id", validateObjectIdParam("id"), async (req, res) => {
+  const doc = await Document.findByIdAndDelete(req.params.id);
+  if (!doc) throw new HttpError(404, "Document not found");
+  await Chunk.deleteMany({ documentId: doc._id });
   res.json({ ok: true });
 });
 

@@ -7,7 +7,7 @@ const documentSchema = new mongoose.Schema(
     size: Number,
     chunkCount: { type: Number, default: 0 },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("Document", documentSchema);

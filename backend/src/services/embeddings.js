@@ -1,8 +1,10 @@
+import { fileURLToPath } from "node:url";
 import { pipeline, env } from "@huggingface/transformers";
 
 // Local embedding model (runs on CPU, no API key). Produces 384-dim vectors.
-// The model (~90 MB, fp32) is downloaded on first use and cached in ./.cache
-env.cacheDir = "./.cache";
+// The model (~90 MB, fp32) is downloaded on first use and cached in backend/.cache
+// (resolved from this file, so it works whatever folder Node is started from).
+env.cacheDir = fileURLToPath(new URL("../../.cache", import.meta.url));
 const MODEL = "Xenova/all-MiniLM-L6-v2";
 
 let extractorPromise;

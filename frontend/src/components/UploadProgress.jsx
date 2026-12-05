@@ -11,28 +11,45 @@ const STEPS = [
 // Map the current stage to an overall 0-100 percentage
 function overallPercent(item) {
   switch (item.stage) {
-    case "queued": return 0;
-    case "uploading": return Math.round((item.percent || 0) * 0.25);
-    case "extracting": return 30;
-    case "chunking": return 38;
-    case "embedding": return 40 + Math.round(((item.done || 0) / (item.total || 1)) * 52);
-    case "saving": return 95;
-    case "done": return 100;
-    default: return 0;
+    case "queued":
+      return 0;
+    case "uploading":
+      return Math.round((item.percent || 0) * 0.25);
+    case "extracting":
+      return 30;
+    case "chunking":
+      return 38;
+    case "embedding":
+      return 40 + Math.round(((item.done || 0) / (item.total || 1)) * 52);
+    case "saving":
+      return 95;
+    case "done":
+      return 100;
+    default:
+      return 0;
   }
 }
 
 function statusText(item) {
   switch (item.stage) {
-    case "queued": return "Waiting…";
-    case "uploading": return `Uploading… ${item.percent || 0}%`;
-    case "extracting": return "Extracting text…";
-    case "chunking": return "Splitting into chunks…";
-    case "embedding": return `Creating embeddings ${item.done || 0} / ${item.total || "?"} chunks`;
-    case "saving": return "Saving to MongoDB…";
-    case "done": return `Ready · ${item.total ?? ""} chunks indexed`;
-    case "error": return item.error;
-    default: return "";
+    case "queued":
+      return "Waiting…";
+    case "uploading":
+      return `Uploading… ${item.percent || 0}%`;
+    case "extracting":
+      return "Extracting text…";
+    case "chunking":
+      return "Splitting into chunks…";
+    case "embedding":
+      return `Creating embeddings ${item.done || 0} / ${item.total || "?"} chunks`;
+    case "saving":
+      return "Saving to MongoDB…";
+    case "done":
+      return `Ready · ${item.total ?? ""} chunks indexed`;
+    case "error":
+      return item.error;
+    default:
+      return "";
   }
 }
 
@@ -47,15 +64,23 @@ export default function UploadProgress({ item, onDismiss }) {
       <div className="flex items-center gap-3">
         <FileBadge name={item.name} />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-slate-800 truncate" title={item.name}>{item.name}</p>
-          <p className={`text-xs truncate ${isError ? "text-rose-600" : isDone ? "text-emerald-600" : "text-slate-500"}`}>
+          <p className="text-sm font-medium text-slate-800 truncate" title={item.name}>
+            {item.name}
+          </p>
+          <p
+            className={`text-xs truncate ${isError ? "text-rose-600" : isDone ? "text-emerald-600" : "text-slate-500"}`}
+          >
             {statusText(item)}
           </p>
         </div>
         {isDone ? (
-          <span className="w-6 h-6 rounded-full bg-emerald-500 text-white grid place-items-center"><Icon.check className="w-3.5 h-3.5" /></span>
+          <span className="w-6 h-6 rounded-full bg-emerald-500 text-white grid place-items-center">
+            <Icon.check className="w-3.5 h-3.5" />
+          </span>
         ) : isError ? (
-          <button onClick={onDismiss} className="text-slate-400 hover:text-slate-600" title="Dismiss"><Icon.x className="w-4 h-4" /></button>
+          <button onClick={onDismiss} className="text-slate-400 hover:text-slate-600" title="Dismiss">
+            <Icon.x className="w-4 h-4" />
+          </button>
         ) : (
           <Spinner className="w-4 h-4 text-indigo-600" />
         )}
@@ -79,7 +104,8 @@ export default function UploadProgress({ item, onDismiss }) {
                     state === "done" ? "text-emerald-600" : state === "active" ? "text-indigo-600" : "text-slate-300"
                   }`}
                 >
-                  {state === "done" ? "✓ " : ""}{s.label}
+                  {state === "done" ? "✓ " : ""}
+                  {s.label}
                 </span>
               );
             })}

@@ -1,6 +1,10 @@
 // Split text into overlapping chunks, preferring to break at paragraph/sentence boundaries.
 export function chunkText(text, size = 1000, overlap = 200) {
-  const clean = text.replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const clean = text
+    .replace(/\r/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
   const chunks = [];
   let start = 0;
 

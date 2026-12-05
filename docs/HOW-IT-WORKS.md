@@ -330,6 +330,12 @@ Set in `backend/.env` (see [`.env.example`](../backend/.env.example)):
 | `CHUNK_OVERLAP` | `200` | Characters shared between neighbouring chunks |
 | `TOP_K` | `4` | Chunks sent to the LLM per question |
 | `CORS_ORIGIN` | `http://localhost:5173` | Frontend origin allowed to call the API |
+| `MAX_UPLOAD_MB` | `20` | Largest file accepted (larger files get HTTP 413) |
+| `MAX_QUESTION_LENGTH` | `2000` | Longest question accepted, in characters |
+| `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` | 15 min / `300` | Requests per IP for all `/api` routes |
+| `LLM_RATE_LIMIT_WINDOW_MS` / `LLM_RATE_LIMIT_MAX` | 1 min / `15` | Uploads and questions per IP |
+| `TRUST_PROXY` | (off) | Set to `1` behind Nginx or a hosting proxy so rate limits see real client IPs |
+| `NODE_ENV` | (none) | `production` hides internal error details from API responses |
 
 Changing `CHUNK_SIZE`, `CHUNK_OVERLAP` or the embedding model only affects **new** uploads. Re-upload existing documents to apply the change.
 
@@ -340,5 +346,5 @@ Changing `CHUNK_SIZE`, `CHUNK_OVERLAP` or the embedding model only affects **new
 - **Search loads every chunk.** Similarity is computed in Node, which is fine for hundreds of documents. For larger collections, use MongoDB Atlas Vector Search (`$vectorSearch`) with a 384-dimension cosine index on `chunks.embedding`.
 - **English-focused embeddings.** MiniLM retrieves poorly in other languages. A multilingual model such as `multilingual-e5-small` fixes this.
 - **No OCR.** Scanned PDFs without a text layer can't be read.
-- **No authentication or rate limiting.** Anyone who can reach the server can upload, delete and use your LLM quota. Add both before deploying publicly.
+- **No authentication.** Rate limiting is on (see `RATE_LIMIT_*` and `LLM_RATE_LIMIT_*`), but anyone who can reach the server can still upload and delete documents. Add a login before deploying publicly.
 - **Each question is answered on its own.** Earlier messages in the chat are not sent to the LLM.

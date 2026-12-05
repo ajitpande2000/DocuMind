@@ -11,10 +11,15 @@ export default function App() {
 
   const refresh = () =>
     listDocuments()
-      .then((docs) => { setDocuments(docs); setStatus("ok"); })
+      .then((docs) => {
+        setDocuments(docs);
+        setStatus("ok");
+      })
       .catch(() => setStatus("offline"));
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    refresh();
+  }, []);
 
   const totalChunks = documents.reduce((n, d) => n + (d.chunkCount || 0), 0);
 
@@ -30,11 +35,17 @@ export default function App() {
         </div>
 
         <div className="ml-auto flex items-center gap-4 text-xs text-slate-500">
-          <span><b className="text-slate-800">{documents.length}</b> documents</span>
-          <span><b className="text-slate-800">{totalChunks}</b> chunks</span>
+          <span>
+            <b className="text-slate-800">{documents.length}</b> documents
+          </span>
+          <span>
+            <b className="text-slate-800">{totalChunks}</b> chunks
+          </span>
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100">
             {status === "loading" ? (
-              <><Spinner className="w-3 h-3" /> Connecting</>
+              <>
+                <Spinner className="w-3 h-3" /> Connecting
+              </>
             ) : (
               <>
                 <span className={`w-2 h-2 rounded-full ${status === "ok" ? "bg-emerald-500" : "bg-rose-500"}`} />
@@ -48,7 +59,9 @@ export default function App() {
       {status === "offline" && (
         <div className="px-5 py-2 bg-rose-50 border-b border-rose-200 text-sm text-rose-700 flex items-center justify-between">
           Can't reach the backend. Start it with <code className="mx-1">npm run dev</code> in the backend folder.
-          <button onClick={refresh} className="font-medium underline">Retry</button>
+          <button onClick={refresh} className="font-medium underline">
+            Retry
+          </button>
         </div>
       )}
 

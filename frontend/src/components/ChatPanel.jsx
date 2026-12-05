@@ -17,7 +17,9 @@ export default function ChatPanel({ hasDocuments, selected }) {
   const bottomRef = useRef(null);
   const textareaRef = useRef(null);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   // Auto-grow the textarea
   useEffect(() => {
@@ -35,7 +37,11 @@ export default function ChatPanel({ hasDocuments, selected }) {
 
     setInput("");
     setLoading(true);
-    setMessages((m) => [...m, { role: "user", text: question }, { role: "assistant", text: "", sources: [], phase: "searching" }]);
+    setMessages((m) => [
+      ...m,
+      { role: "user", text: question },
+      { role: "assistant", text: "", sources: [], phase: "searching" },
+    ]);
 
     try {
       await askQuestion(question, selected, {
@@ -87,7 +93,7 @@ export default function ChatPanel({ hasDocuments, selected }) {
               </div>
             ) : (
               <AssistantMessage key={i} msg={m} />
-            )
+            ),
           )}
           <div ref={bottomRef} />
         </div>
@@ -96,7 +102,10 @@ export default function ChatPanel({ hasDocuments, selected }) {
       {/* Composer */}
       <div className="border-t border-slate-100 bg-white">
         <form
-          onSubmit={(e) => { e.preventDefault(); ask(); }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask();
+          }}
           className="max-w-3xl mx-auto px-6 py-4"
         >
           <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-100 transition">
@@ -106,7 +115,9 @@ export default function ChatPanel({ hasDocuments, selected }) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={hasDocuments ? "Ask a question about your documents…" : "Upload a document to start asking questions"}
+              placeholder={
+                hasDocuments ? "Ask a question about your documents…" : "Upload a document to start asking questions"
+              }
               disabled={!hasDocuments}
               className="flex-1 resize-none bg-transparent py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed"
             />
@@ -162,9 +173,13 @@ function AssistantMessage({ msg }) {
   const [openSource, setOpenSource] = useState(null);
 
   const copy = async () => {
-    await navigator.clipboard.writeText(msg.text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(msg.text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      alert("Copy failed: your browser blocked clipboard access.");
+    }
   };
 
   return (
@@ -174,7 +189,9 @@ function AssistantMessage({ msg }) {
       </div>
       <div className="flex-1 min-w-0">
         {msg.error ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">⚠ {msg.error}</div>
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            ⚠ {msg.error}
+          </div>
         ) : !msg.text ? (
           <div className="flex items-center gap-2 text-sm text-slate-500 py-1.5">
             <span className="flex gap-1">
@@ -182,12 +199,16 @@ function AssistantMessage({ msg }) {
               <span className="dot w-1.5 h-1.5 rounded-full bg-indigo-500" />
               <span className="dot w-1.5 h-1.5 rounded-full bg-indigo-500" />
             </span>
-            {msg.phase === "searching" ? "Searching your documents…" : `Found ${msg.sources.length} relevant passages · writing answer…`}
+            {msg.phase === "searching"
+              ? "Searching your documents…"
+              : `Found ${msg.sources.length} relevant passages · writing answer…`}
           </div>
         ) : (
           <div className="prose-chat text-sm leading-relaxed text-slate-700">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
-            {msg.phase === "writing" && <span className="inline-block w-1.5 h-4 bg-indigo-500 animate-pulse align-middle ml-0.5" />}
+            {msg.phase === "writing" && (
+              <span className="inline-block w-1.5 h-4 bg-indigo-500 animate-pulse align-middle ml-0.5" />
+            )}
           </div>
         )}
 
@@ -210,7 +231,10 @@ function AssistantMessage({ msg }) {
                 </button>
               ))}
               {msg.phase === "done" && msg.text && (
-                <button onClick={copy} className="ml-auto text-xs text-slate-400 hover:text-slate-700 flex items-center gap-1">
+                <button
+                  onClick={copy}
+                  className="ml-auto text-xs text-slate-400 hover:text-slate-700 flex items-center gap-1"
+                >
                   <Icon.copy className="w-3.5 h-3.5" /> {copied ? "Copied" : "Copy"}
                 </button>
               )}
@@ -228,7 +252,9 @@ function SourceCard({ source }) {
   return (
     <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="font-medium text-slate-700 truncate">{source.documentName} · chunk {source.chunkIndex + 1}</span>
+        <span className="font-medium text-slate-700 truncate">
+          {source.documentName} · chunk {source.chunkIndex + 1}
+        </span>
         <span className="flex items-center gap-2 shrink-0 text-slate-500">
           match
           <span className="w-16 h-1.5 rounded-full bg-slate-200 overflow-hidden">
@@ -237,7 +263,9 @@ function SourceCard({ source }) {
           {source.score}
         </span>
       </div>
-      <p className="mt-2 text-xs text-slate-600 whitespace-pre-wrap max-h-48 overflow-y-auto scroll-thin">{source.text}</p>
+      <p className="mt-2 text-xs text-slate-600 whitespace-pre-wrap max-h-48 overflow-y-auto scroll-thin">
+        {source.text}
+      </p>
     </div>
   );
 }

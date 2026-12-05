@@ -33,7 +33,9 @@ export function uploadDocument(file, onProgress = () => {}) {
           else if (msg.type === "done") result = msg.document;
           else if (msg.type === "error") failure = msg.message;
           else if (msg.message) failure = msg.message;
-        } catch { /* ignore partial line */ }
+        } catch {
+          /* ignore partial line */
+        }
       }
       read = end + 1;
     };
@@ -45,7 +47,11 @@ export function uploadDocument(file, onProgress = () => {}) {
     xhr.onload = () => {
       consume();
       if (xhr.status >= 400) {
-        try { failure = JSON.parse(xhr.responseText).message; } catch { /* keep */ }
+        try {
+          failure = JSON.parse(xhr.responseText).message;
+        } catch {
+          /* keep */
+        }
         return reject(new Error(failure || `Upload failed (${xhr.status})`));
       }
       if (failure || !result) return reject(new Error(failure || "Upload failed"));

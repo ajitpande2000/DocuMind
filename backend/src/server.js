@@ -1,27 +1,53 @@
-import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import mongoose from "mongoose";
+import { config, validateConfig } from "./config/index.js";
 import { connectDB } from "./db.js";
 import documentsRouter from "./routes/documents.js";
 import chatRouter from "./routes/chat.js";
+import { apiLimiter } from "./middleware/rateLimit.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { warmUpEmbedder } from "./services/embeddings.js";
 
 const app = express();
-const PORT = process.env.PORT || 5001;
 
-app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
-app.use(express.json({ limit: "1mb" }));
+if (config.trustProxy) app.set("trust proxy", config.trustProxy);
+app.use(helmet());
+app.use(cors({ origin: config.corsOrigins }));
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.use("/api", apiLimiter);
 app.use("/api/documents", documentsRouter);
 app.use("/api/chat", chatRouter);
 
-// Central error handler
-app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(err.status || 500).json({ message: err.message || "Server error" });
-});
+app.use(notFound);
+app.use(errorHandler);
 
-await connectDB();
-app.listen(PORT, () => console.log(`RAG API running on http://localhost:${PORT}`));
-warmUpEmbedder(); // download/load the embedding model in the background
+async function start() {
+  validateConfig();
+  try {
+    await connectDB(config.mongoUri);
+  } catch (err) {
+    console.error(`✖ Could not connect to MongoDB at ${config.mongoUri}: ${err.message}`);
+    process.exit(1);
+  }
+
+  const server = app.listen(config.port, () => {
+    console.log(`DocuMind API running on http://localhost:${config.port}`);
+  });
+  warmUpEmbedder(); // load the embedding model in the background
+
+  const shutdown = (signal) => {
+    console.log(`${signal} received, shutting down…`);
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+  };
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+}
+
+start();
