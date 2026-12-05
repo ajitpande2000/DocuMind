@@ -6,6 +6,8 @@ Upload documents, store their embeddings in MongoDB, then ask questions answered
 
 ## How it works
 
+For the full upload and question flows with diagrams, see **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
+
 ```
 Upload:   file → extract text → split into chunks → embed each chunk → save in MongoDB (chunks collection)
 Ask:      question → embed → cosine similarity vs stored chunks → top K chunks → LLM (Groq) → streamed answer + sources

@@ -1,7 +1,7 @@
 import { pipeline, env } from "@huggingface/transformers";
 
 // Local embedding model (runs on CPU, no API key). Produces 384-dim vectors.
-// The model (~25 MB) is downloaded on first use and cached in ./.cache
+// The model (~90 MB, fp32) is downloaded on first use and cached in ./.cache
 env.cacheDir = "./.cache";
 const MODEL = "Xenova/all-MiniLM-L6-v2";
 
