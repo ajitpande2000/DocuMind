@@ -2,6 +2,8 @@
 
 DocuMind is a simple **RAG** (Retrieval-Augmented Generation) app. You upload documents. When you ask a question, the app finds the most relevant passages and has an LLM answer **only from those passages**, with citations.
 
+- [Where RAG is used in real life](#where-rag-is-used-in-real-life)
+- [When you don't need RAG](#when-you-dont-need-rag)
 - [Architecture](#architecture)
 - [Flow 1: Uploading a document](#flow-1-uploading-a-document)
 - [Flow 2: Asking a question](#flow-2-asking-a-question)
@@ -10,6 +12,30 @@ DocuMind is a simple **RAG** (Retrieval-Augmented Generation) app. You upload do
 - [Streaming protocol](#streaming-protocol)
 - [Configuration](#configuration)
 - [Limitations](#limitations)
+
+---
+
+## Where RAG is used in real life
+
+| Use case | Example |
+|---|---|
+| Company knowledge bot | "What's our refund policy?" answered from internal documents |
+| Customer support | A chatbot that answers from help-centre articles |
+| Legal and compliance | Searching contracts: "Which contracts have auto-renewal?" |
+| Healthcare and research | Answers from medical guidelines or papers, with citations |
+| Developer docs | "How do I configure X?" answered from API documentation |
+| Study and interview prep | Questions over your own notes or PDFs |
+
+---
+
+## When you don't need RAG
+
+| Situation | Better option |
+|---|---|
+| General knowledge questions ("What is React?") | Ask the LLM directly; it already knows |
+| One short document | Paste it straight into the prompt |
+| Changing *how* the model writes (tone, format) | Prompting or fine-tuning |
+| Exact lookups ("status of order #1234") | A normal database query |
 
 ---
 

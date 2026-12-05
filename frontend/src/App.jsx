@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Toaster } from "sonner";
 import { listDocuments } from "./api.js";
 import DocumentPanel from "./components/DocumentPanel.jsx";
 import ChatPanel from "./components/ChatPanel.jsx";
@@ -65,6 +66,7 @@ export default function App() {
         </div>
       )}
 
+      <Toaster position="bottom-right" richColors closeButton />
       <main className="flex-1 flex min-h-0">
         <DocumentPanel documents={documents} selected={selected} setSelected={setSelected} onChange={refresh} />
         <ChatPanel hasDocuments={documents.length > 0} selected={selected} />

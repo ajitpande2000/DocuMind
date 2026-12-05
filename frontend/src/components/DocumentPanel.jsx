@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { uploadDocument, deleteDocument } from "../api.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 import UploadProgress from "./UploadProgress.jsx";
 import { FileBadge, Icon, Spinner, formatSize } from "./ui.jsx";
 
@@ -10,7 +12,8 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
   const inputRef = useRef(null);
   const [uploads, setUploads] = useState([]); // upload queue with live progress
   const [dragOver, setDragOver] = useState(false);
-  const [deleting, setDeleting] = useState(null);
+  const [deleting, setDeleting] = useState(null); // id of the document being deleted
+  const [pendingDelete, setPendingDelete] = useState(null); // document awaiting confirmation
 
   const patch = (id, data) => setUploads((u) => u.map((x) => (x.id === id ? { ...x, ...data } : x)));
   const remove = (id) => setUploads((u) => u.filter((x) => x.id !== id));
@@ -35,15 +38,18 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
     }
   }
 
-  async function handleDelete(doc) {
-    if (!confirm(`Delete "${doc.name}" and its embeddings?`)) return;
+  async function confirmDelete() {
+    const doc = pendingDelete;
+    if (!doc) return;
     setDeleting(doc._id);
     try {
       await deleteDocument(doc._id);
       setSelected((s) => s.filter((x) => x !== doc._id));
       onChange();
+      toast.success(`Deleted "${doc.name}"`);
+      setPendingDelete(null);
     } catch (e) {
-      alert(`Could not delete "${doc.name}": ${e.message}`);
+      toast.error(`Could not delete "${doc.name}"`, { description: e.message });
     } finally {
       setDeleting(null);
     }
@@ -138,7 +144,7 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleDelete(d);
+                  setPendingDelete(d);
                 }}
                 className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                 title="Delete"
@@ -167,6 +173,23 @@ export default function DocumentPanel({ documents, selected, setSelected, onChan
           "Answering from all documents · click a document to narrow the search"
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title="Delete document?"
+        description={
+          <>
+            <span className="font-medium text-slate-800">{pendingDelete?.name}</span> and its{" "}
+            {pendingDelete?.chunkCount} chunks will be permanently removed from your knowledge base. This can&apos;t be
+            undone.
+          </>
+        }
+        confirmLabel={deleting ? "Deleting…" : "Delete"}
+        destructive
+        loading={Boolean(deleting)}
+        onConfirm={confirmDelete}
+      />
     </aside>
   );
 }

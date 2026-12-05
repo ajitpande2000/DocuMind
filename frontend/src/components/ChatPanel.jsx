@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { toast } from "sonner";
 import { askQuestion } from "../api.js";
 import { Icon } from "./ui.jsx";
 
@@ -178,7 +179,7 @@ function AssistantMessage({ msg }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      alert("Copy failed: your browser blocked clipboard access.");
+      toast.error("Copy failed", { description: "Your browser blocked clipboard access." });
     }
   };
 
@@ -214,31 +215,48 @@ function AssistantMessage({ msg }) {
 
         {msg.sources?.length > 0 && (
           <div className="mt-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 mr-1">Sources</span>
-              {msg.sources.map((s) => (
-                <button
-                  key={s.n}
-                  onClick={() => setOpenSource(openSource === s.n ? null : s.n)}
-                  className={`text-xs px-2 py-1 rounded-md border transition max-w-[220px] truncate ${
-                    openSource === s.n
-                      ? "bg-indigo-600 border-indigo-600 text-white"
-                      : "bg-white border-slate-200 text-slate-600 hover:border-indigo-300"
-                  }`}
-                  title={`${s.documentName} · chunk ${s.chunkIndex + 1}`}
-                >
-                  [{s.n}] {s.documentName}
-                </button>
-              ))}
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                Sources · {msg.sources.length} passages
+              </span>
               {msg.phase === "done" && msg.text && (
-                <button
-                  onClick={copy}
-                  className="ml-auto text-xs text-slate-400 hover:text-slate-700 flex items-center gap-1"
-                >
-                  <Icon.copy className="w-3.5 h-3.5" /> {copied ? "Copied" : "Copy"}
+                <button onClick={copy} className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-700">
+                  <Icon.copy className="h-3.5 w-3.5" /> {copied ? "Copied" : "Copy"}
                 </button>
               )}
             </div>
+
+            <div className="mt-1.5 space-y-1.5">
+              {groupByDocument(msg.sources).map(([documentName, sources]) => (
+                <div key={documentName} className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className="flex min-w-0 max-w-[260px] items-center gap-1.5 text-xs font-medium text-slate-600"
+                    title={documentName}
+                  >
+                    <Icon.file className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{documentName}</span>
+                  </span>
+                  {sources.map((s) => (
+                    <button
+                      key={s.n}
+                      onClick={() => setOpenSource(openSource === s.n ? null : s.n)}
+                      title={`Passage ${s.n}: chunk ${s.chunkIndex + 1}, ${toPercent(s.score)}% match. Click to view.`}
+                      className={`flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs transition ${
+                        openSource === s.n
+                          ? "border-indigo-600 bg-indigo-600 text-white"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"
+                      }`}
+                    >
+                      <span className="font-semibold">[{s.n}]</span>
+                      <span className={openSource === s.n ? "text-indigo-100" : "text-slate-400"}>
+                        chunk {s.chunkIndex + 1} · {toPercent(s.score)}%
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+
             {openSource && <SourceCard source={msg.sources.find((s) => s.n === openSource)} />}
           </div>
         )}
@@ -247,8 +265,20 @@ function AssistantMessage({ msg }) {
   );
 }
 
+const toPercent = (score) => Math.max(0, Math.min(100, Math.round(score * 100)));
+
+// [[documentName, sources[]], ...] keeping the order in which documents first appear
+function groupByDocument(sources) {
+  const groups = new Map();
+  for (const s of sources) {
+    if (!groups.has(s.documentName)) groups.set(s.documentName, []);
+    groups.get(s.documentName).push(s);
+  }
+  return [...groups.entries()];
+}
+
 function SourceCard({ source }) {
-  const pct = Math.max(0, Math.min(100, Math.round(source.score * 100)));
+  const pct = toPercent(source.score);
   return (
     <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="flex items-center justify-between gap-3 text-xs">
